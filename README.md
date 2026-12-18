@@ -20,4 +20,4 @@ Small steps, every day — plan your tasks like a climb to the summit: a dashboa
    npx expo start
    ```
 
-Register an account in the app — demo categories and tasks are created automatically on first login.
+Register an account in the app to start with an empty climb, or sign in with the demo account from `PETUNJUK.txt` to explore with sample categories and tasks.
