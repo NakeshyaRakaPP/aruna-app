@@ -1,0 +1,227 @@
+============================================================
+ARUNA - Task Management App (UAS Pemrograman Mobile)
+Petunjuk setup dan pengujian
+============================================================
+
+Isi project:
+- Splash, Login, Register (Supabase Auth)
+- Dashboard (progress pendakian, statistik, Near Deadline, Today's Tasks)
+- Task List (search, Filter prioritas + status, sort deadline)
+- Task Detail (status fase bulan, Edit, Delete)
+- Create / Edit Task (deadline date picker, kategori, prioritas, status)
+- Calendar (Week + Month, Summit Day lingkaran emas)
+- Categories (tambah, rename, hapus, warna)
+- Profile + Edit Profile (foto profil ke Supabase Storage)
+- Settings (Dark/Light Mode, Change Password, About, Logout)
+
+------------------------------------------------------------
+AKUN TEST / DEMO
+------------------------------------------------------------
+Email    : demo@aruna.app
+Password : ArunaDemo123
+
+Akun ini sudah berisi data demo: 4 kategori (Work, Personal,
+Study, Shopping) dan 11 tugas (7 Done = progress 64%, 4 pending),
+dengan tanggal relatif terhadap hari akun pertama kali masuk,
+jadi Dashboard dan Calendar selalu terlihat hidup.
+
+Catatan: data demo dibuat OTOMATIS hanya untuk akun demo ini
+saat login pertamanya. Penanda demo_seeded_at di profil mencegah
+seed dobel (termasuk login bersamaan dari dua tab/perangkat).
+Pengecualian pemulihan: kalau penanda itu sudah lebih dari
+2 menit dan tugas akun demo masih nol (misalnya proses seed
+pertama terputus di tengah), seed dijalankan ulang otomatis
+pada login berikutnya supaya akun demo tidak kosong selamanya.
+Akun lain yang baru register mulai benar-benar kosong: tanpa
+tugas, tanpa kategori.
+Kalau akun di atas belum ada di project Supabase yang dipakai
+(misalnya setup dari nol mengikuti petunjuk ini), buat sekali
+saja: tap "Create account" di app, register dengan e-mail dan
+password persis seperti di atas, lalu login. Setelah masuk
+Dashboard, data demo langsung terisi sendiri, tidak perlu
+mengisi tugas satu per satu.
+
+------------------------------------------------------------
+LANGKAH 1 - Buat project Supabase BARU
+------------------------------------------------------------
+1. Buka https://supabase.com lalu login.
+2. Klik "New project".
+3. Nama project bebas, contoh: aruna.
+4. Region pilih Singapore (paling dekat).
+5. Buat database password, simpan baik-baik (tidak dipakai di app).
+6. Tunggu project selesai dibuat (sekitar 1-2 menit).
+
+Catatan: pakai project BARU khusus Aruna. Jangan pakai project
+Supabase tugas sebelumnya, karena tabel dompet/transaksi di sana
+skema-nya berbeda.
+
+------------------------------------------------------------
+LANGKAH 2 - Jalankan schema.sql
+------------------------------------------------------------
+1. Di dashboard Supabase, buka menu "SQL Editor" di sidebar kiri.
+2. Klik "New query".
+3. Buka file supabase/schema.sql di project ini, copy SELURUH isinya,
+   paste ke SQL Editor.
+4. Klik "Run".
+5. Pastikan tidak ada error merah. Schema ini membuat:
+   - tabel profiles, categories, tasks
+   - Row Level Security (user hanya bisa akses datanya sendiri)
+   - trigger profil otomatis saat register
+   - storage bucket "avatars" untuk foto profil
+
+------------------------------------------------------------
+LANGKAH 3 - Matikan konfirmasi e-mail (disarankan untuk demo)
+------------------------------------------------------------
+Supaya setelah register bisa langsung masuk tanpa klik link e-mail:
+1. Buka menu "Authentication" -> "Sign In / Providers".
+2. Di bagian "User Signups", matikan opsi "Confirm email".
+3. Save.
+
+Kalau opsi ini tetap menyala juga tidak apa-apa: setelah register,
+app akan meminta cek inbox dulu, lalu login seperti biasa.
+
+------------------------------------------------------------
+LANGKAH 4 - Isi file .env
+------------------------------------------------------------
+1. Di dashboard Supabase, buka "Project Settings" -> "API".
+2. Copy "Project URL" dan "Publishable key"
+   (di dashboard lama namanya "anon public" key).
+3. Di folder project ini, copy file .env.example menjadi .env
+   (di Windows: klik kanan -> Copy, rename jadi .env;
+    atau di terminal: copy .env.example .env)
+4. Isi .env seperti ini:
+
+   EXPO_PUBLIC_SUPABASE_URL=https://xxxxxxxxxxxx.supabase.co
+   EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY=sb_publishable_xxxxxxxxxxxx
+
+5. JANGAN commit file .env ke GitHub. File .gitignore sudah
+   mengabaikannya.
+
+------------------------------------------------------------
+LANGKAH 5 - Install dan jalankan
+------------------------------------------------------------
+Di terminal, masuk ke folder project ini, lalu:
+
+   npm install
+   npx expo start
+
+Catatan update v3 (tampilan persis Figma): ada dua paket font baru
+(@expo-google-fonts/acme dan @expo-google-fonts/aladin), jadi
+npm install WAJIB dijalankan lagi setelah extract overlay v3,
+sebelum npx expo start.
+
+Lalu:
+- Scan QR code pakai aplikasi Expo Go di HP, atau
+- Tekan "a" untuk Android emulator, "w" untuk web.
+
+Kalau muncul error "supabaseUrl is required", artinya file .env
+belum terbaca. Pastikan nama file persis ".env" (bukan .env.txt),
+isinya benar, lalu restart: Ctrl+C, jalankan lagi npx expo start -c
+
+Kalau muncul error "permission denied for table profiles"
+(atau categories/tasks), artinya project Supabase belum memberi
+hak akses Data API ke tabelnya. Perbaikannya sekali saja:
+1. Buka Supabase Dashboard -> SQL Editor -> New query.
+2. Copy seluruh isi file supabase/fix-permission.sql, paste,
+   lalu klik Run.
+3. Kembali ke app dan refresh / buka ulang Dashboard.
+   Data demo (khusus akun demo) akan terisi otomatis setelah
+   izinnya beres.
+(schema.sql versi terbaru sudah termasuk grant ini, jadi
+project baru yang menjalankan schema.sql dari awal tidak
+perlu langkah tambahan ini.)
+
+UPDATE project yang sudah berjalan (penanda seed + integritas):
+jalankan sekali file supabase/fix-seed-and-integrity.sql di
+SQL Editor. Isinya: kolom profiles.demo_seeded_at (seed demo
+sekali seumur akun), nama kategori unik per user, completed_at
+konsisten dengan status Done, dan tugas hanya boleh memakai
+kategori milik sendiri. Aman dijalankan berulang, data yang
+sudah ada tidak dihapus. Project baru tidak perlu file ini
+karena schema.sql terbaru sudah memuat semuanya.
+
+Forgot password: link reset di e-mail kembali ke app lewat
+alamat redirect. Daftarkan alamatnya sekali di Supabase
+Dashboard -> Authentication -> URL Configuration -> Redirect
+URLs, tambahkan:
+   aruna://reset-password
+dan kalau app dijalankan sebagai web, tambahkan juga alamat
+web-nya, contoh:
+   http://localhost:8081/reset-password
+Tanpa pendaftaran ini Supabase menolak redirect-nya dan link
+reset tidak sampai ke layar Reset Password di app.
+Link reset hanya bisa dipakai sekali dan ada masa berlakunya:
+kalau link sudah kedaluwarsa/sudah dipakai, layar Reset
+Password menampilkan pesan link tidak berlaku (form tidak
+terbuka, termasuk kalau sedang login biasa). Minta link baru
+lewat "Forgot password?" di layar Login.
+
+------------------------------------------------------------
+LANGKAH 6 - Register akun pertama
+------------------------------------------------------------
+1. Di Splash, tap "Start! the Journey".
+2. Tap "Create account".
+3. Isi Username, E-mail, Password, Confirm Password, tap Register.
+4. Setelah masuk Dashboard, akun baru mulai KOSONG: 0 tugas,
+   0 kategori, progress 0%. Itu memang disengaja.
+5. Buat kategori pertamamu dulu (Profile -> Manage Categories,
+   atau tombol + lalu pilih kategori -> Add new category),
+   baru buat tugas pertama lewat tombol +.
+   Catatan: kalau register memakai e-mail akun demo di atas,
+   data demo terisi OTOMATIS (4 kategori, 11 tugas, 64%)
+   dengan tanggal relatif terhadap hari login pertamanya,
+   jadi Dashboard dan Calendar selalu terlihat hidup.
+
+------------------------------------------------------------
+CHECKLIST PENGUJIAN PER LAYAR
+------------------------------------------------------------
+[ ] Splash: rusa + portal tampil, tombol Start! the Journey jalan.
+[ ] Register: validasi kosong / password tidak sama muncul.
+[ ] Login: password salah ditolak, benar masuk Dashboard.
+[ ] Forgot password: isi e-mail, tap Forgot password, cek inbox,
+    klik link-nya, buat password baru di layar Reset Password,
+    lalu login dengan password baru.
+[ ] Dashboard: progress 64%, statistik 11/4/7, Near Deadline
+    "Write the weekly report" dengan badge Urgent, Today's Tasks
+    berisi 2 tugas, tombol + membuka Create Task.
+[ ] Task List: search "fish" menemukan Buy fish food; chip
+    Filter status (Todo/In Progress/Done) dan prioritas bekerja;
+    tugas Done tercoret; tap fase bulan mengganti status;
+    tap kartu membuka Task Detail.
+[ ] Task Detail: chip kategori + prioritas, deadline, slider status
+    fase bulan bisa diganti, Edit dan Delete (dengan konfirmasi).
+[ ] Create Task: deadline di atas membuka kalender bottom sheet;
+    judul kosong ditolak; kategori bisa dipilih dan ada
+    "+ Add new category"; prioritas dan status bisa dipilih;
+    Save Task menyimpan dan tugas muncul di list.
+[ ] Edit Task: data lama terisi, ubah judul/status, Save, berubah.
+[ ] Calendar: mode Month grid sebulan penuh, mode Week strip
+    seminggu; titik warna di bawah tanggal cocok dengan tugas
+    tanggal itu; lingkaran emas Summit Day + legendanya tampil;
+    tap tanggal menampilkan tugas tanggal tersebut.
+[ ] Categories: tambah kategori baru dengan warna, rename lewat
+    ikon pensil, hapus lewat ikon sampah (tugasnya tetap ada,
+    hanya jadi tanpa kategori); jumlah tugas per kategori benar.
+[ ] Profile: nama, e-mail, pill statistik tampil; tap ikon kamera
+    untuk ganti foto profil (terupload ke Storage bucket avatars).
+[ ] Edit Profile: ganti username, Save Changes, nama berubah di
+    Profile dan sapaan Dashboard; e-mail terkunci.
+[ ] Settings: toggle Dark Mode mengganti tema terang/gelap dan
+    tersimpan setelah app ditutup; Change Password bekerja;
+    About Aruna tampil; Logout (dengan konfirmasi) kembali ke Login.
+[ ] Tutup dan buka lagi app: sesi login tetap tersimpan,
+    Start! the Journey langsung masuk Dashboard.
+
+------------------------------------------------------------
+CATATAN
+------------------------------------------------------------
+- Semua data (tugas, kategori, profil) tersimpan di Supabase,
+  bukan dummy lokal. Ganti HP / login ulang, data tetap ada.
+- Hanya akun demo yang berisi data demo. User lain yang
+  register mulai kosong dan punya ruangnya sendiri, tidak
+  tercampur (Row Level Security).
+- Kalau mau reset data demo: hapus user di Supabase
+  Authentication -> Users, lalu register ulang dengan e-mail sama.
+  Cara lain: kosongkan kolom demo_seeded_at profil akun demo
+  (Table Editor -> profiles) dan hapus semua tugasnya, lalu
+  login lagi; data demo terisi ulang satu kali.
